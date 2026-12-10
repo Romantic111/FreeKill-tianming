@@ -7,7 +7,8 @@ local choices = { "mandate_judge", "mandate_damage", "mandate_discard" }
 local name = "mandate_rule"
 
 local function enabled(player)
-  return player and player.room:getSettings("gameMode") == "mandate_mode"
+  local room = player and (player.room or Fk:currentRoom())
+  return room and room:getSettings("gameMode") == "mandate_mode"
 end
 
 function M.declare(player)
