@@ -23,7 +23,7 @@ return function(pack, mandate, troops, load_equipment)
   end
 
   local function equip(id, label, description, subtype, range, tags)
-    local name = "#mandate_" .. id .. "_skill"
+    local name = "#mandate_" .. id .. "_equip"
     local skill = fk.CreateSkill { name = name, tags = tags, attached_equip = "mandate_" .. id }
     pack:loadSkillSkels { skill }
     local card_name = card(id, label, {
