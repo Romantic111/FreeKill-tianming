@@ -71,7 +71,7 @@ end
 
 local names = {
   [mode.name] = "天命身份（原型）",
-  [":" .. mode.name] = "使用专属108张牌堆，加入天命与兵种，提供天命武将与联调用测试武将。",
+  [":" .. mode.name] = "使用专属108张牌堆和20名天命武将，加入天命与兵种。",
   mandate = "天命身份", mandate_cards = "天命牌堆", mandate_generals = "天命武将",
 
 }
@@ -158,14 +158,7 @@ names[fury.name] = "绝猛"
 names[":" .. fury.name] = "你可将一张黑色牌当一张【酒】使用；若此时为你的出牌阶段，你在当前阶段使用牌时，无视次数的限制。"
 names[recover_courage.name] = "复勇"
 names[":" .. recover_courage.name] = "限定技，准备阶段，若你的体力值为一，你可回复两点体力，再摸三张牌。"
-local kingdoms = { "wei", "shu", "wu", "qun" }
 require(root .. "warriors")(generals, troops, names, mandate)
-for i = 1, 64 do
-  local name = string.format("mandate_test_%02d", i)
-  General:new(generals, name, kingdoms[(i - 1) % #kingdoms + 1], 4)
-  troops.for_general[name] = troops.order[(i - 1) % #troops.order + 1]
-  names[name] = string.format("测试武将 %02d", i)
-end
 Fk:loadTranslationTable(names)
 
 return { rules, cards, generals }
