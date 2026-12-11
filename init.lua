@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 local root = (...):gsub("%.init$", "") .. "."
+local extension_name = assert(root:match("^packages%.([^%.]+)%.$"))
 local cards = Package:new("mandate_cards", Package.CardPack)
 local generals = Package:new("mandate_generals", Package.GeneralPack)
 local rules = Package:new("mandate", Package.SpecialPack)
@@ -66,6 +67,7 @@ local mode = fk.CreateGameMode {
 }
 rules:addGameMode(mode)
 for _, package in ipairs({ rules, cards, generals }) do
+  package.extensionName = extension_name
   package.game_modes_whitelist = { mode.name }
 end
 
@@ -73,7 +75,7 @@ local names = {
   [mode.name] = "天命身份（原型）",
   [":" .. mode.name] = "使用专属108张牌堆和20名天命武将，加入天命与兵种。",
   mandate = "天命身份", mandate_cards = "天命牌堆", mandate_generals = "天命武将",
-
+  ["FreeKill-tianming"] = "天命",
 }
 local suppress = fk.CreateSkill { name = "mandate_kanluan", tags = { Skill.Compulsory } }
 local function livingWithRole(room, role_name)
