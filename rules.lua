@@ -108,16 +108,25 @@ rule:addEffect(fk.AfterCardsMove, {
     if types then update(player, "discard", types) end
   end,
 })
+function M.completedMandates(player)
+  local progress = player:getTableMark(state)
+  local completed = {}
+  if progress.judged then completed[choices[1]] = true end
+  if (progress.damage or 0) >= 2 then completed[choices[2]] = true end
+  if #(progress.discard or {}) >= 3 then completed[choices[3]] = true end
+  return completed
+end
+
+function M.currentMandate(room)
+  local current = room:getBanner(banner)
+  return current and current[2]
+end
+
 rule:addEffect(fk.TurnEnd, {
   global = true,
   can_trigger = function(self, event, target, player)
     if not enabled(player) or target ~= player or not player:isAlive() then return false end
-    local current = player.room:getBanner(banner)
-    if not current then return false end
-    local p = player:getTableMark(state)
-    return (current[2] == choices[1] and p.judged)
-      or (current[2] == choices[2] and (p.damage or 0) >= 2)
-      or (current[2] == choices[3] and #(p.discard or {}) >= 3)
+    return M.completedMandates(player)[M.currentMandate(player.room)] == true
   end,
   on_use = function(self, event, target, player) M.reward(player) end,
 })

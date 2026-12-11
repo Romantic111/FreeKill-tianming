@@ -50,15 +50,22 @@ return function(pack, mandate, troops, load_equipment)
     end
   end
 
-  trick("water_attack", "水攻", "对一名其他角色使用。其选择弃置所有装备，或受到你造成的1点雷电伤害。", {
-    target_num = 1, mod_target_filter = other,
+  trick("water_attack", "水攻", "出牌阶段，对你攻击范围内的一名其他角色使用。其选择弃置装备区的一张牌，或受到你造成的1点雷电伤害。", {
+    target_num = 1,
+    mod_target_filter = other,
+    target_filter = function(self, from, to, selected, selected_cards, card_, extra)
+      return from:inMyAttackRange(to) and Util.CardTargetFilter(self, from, to, selected, selected_cards, card_, extra)
+    end,
     on_effect = function(self, room, effect)
       local to = effect.to
-      local equips = to:getCardIds("e")
+      local equips = table.filter(to:getCardIds("e"), function(id) return not to:prohibitDiscard(id) end)
       local choices = { "mandate_take_damage" }
       if #equips > 0 then table.insert(choices, 1, "mandate_discard_equips") end
-      if room:askToChoice(to, { choices = choices, skill_name = self.name }) == choices[1] and #choices == 2 then
-        room:throwCard(equips, self.name, to, to)
+      if room:askToChoice(to, { choices = choices, skill_name = self.name }) == "mandate_discard_equips" then
+        room:askToDiscard(to, {
+          min_num = 1, max_num = 1, include_equip = true, cancelable = false,
+          pattern = tostring(Exppattern { id = equips }), skill_name = self.name,
+        })
       else
         damage(room, effect, fk.ThunderDamage, self.name)
       end
@@ -125,23 +132,11 @@ return function(pack, mandate, troops, load_equipment)
     end,
   }, { multiple_targets = true })
 
-  trick("beacon", "烽火狼烟", "选择【杀】或【闪】，其余角色依次打出所选牌，否则受到你造成的1点伤害。", {
-    can_use = Util.CanUseFixedTarget, mod_target_filter = other,
-    on_action = function(self, room, use, finished)
-      if finished then return end
-      use.extra_data = use.extra_data or {}
-      use.extra_data.mandate_beacon = room:askToChoice(use.from, { choices = { "slash", "jink" }, skill_name = self.name })
-    end,
-    on_effect = function(self, room, effect)
-      local response
-      if not effect:isDisresponsive(effect.to) then
-        response = room:askToResponse(effect.to, {
-          skill_name = self.name, pattern = effect.extra_data.mandate_beacon, cancelable = true,
-        })
-      end
-      if response then room:responseCard(response) else damage(room, effect, fk.NormalDamage, self.name) end
-    end,
-  }, { is_damage_card = true, damage_type = fk.NormalDamage, multiple_targets = true })
+  local beacon = card("beacon", "烽火狼烟", {
+    type = Card.TypeTrick, skill = "savage_assault_skill",
+    is_damage_card = true, damage_type = fk.NormalDamage, multiple_targets = true,
+  })
+  translations[":" .. beacon] = Fk:translate(":savage_assault")
 
   trick("rest", "以逸待劳", "对包括你在内的一至两名角色使用。目标依次摸两张，再依次使用一张装备牌或弃置两张手牌。", {
     min_target_num = 1, max_target_num = 2, mod_target_filter = Util.TrueFunc,
@@ -177,7 +172,16 @@ return function(pack, mandate, troops, load_equipment)
     on_action = function(self, room, use, finished)
       use.extra_data = use.extra_data or {}
       if not finished then
-        local ids = room:getNCards(#use.tos)
+        local last = use.extra_data.mandate_feast_last
+        if last and table.contains(use.tos, last) then
+          table.removeOne(use.tos, last)
+          use.tos[#use.tos + 1] = last
+          if use.extra_data.mandate_feast_extra then
+            use.additionalEffectToPlayer = use.additionalEffectToPlayer or {}
+            use.additionalEffectToPlayer[last] = (use.additionalEffectToPlayer[last] or 0) + 1
+          end
+        end
+        local ids = room:getNCards(#use.tos + (last and use.extra_data.mandate_feast_extra and 1 or 0))
         if #ids > 0 then
           room:moveCards { ids = ids, toArea = Card.Processing, moveReason = fk.ReasonPut, moveVisible = true }
         end
@@ -251,7 +255,7 @@ return function(pack, mandate, troops, load_equipment)
   end
   Fk:loadTranslationTable(translations)
   Fk:loadTranslationTable {
-    mandate_take_damage = "受到伤害", mandate_discard_equips = "弃置所有装备牌",
+    mandate_take_damage = "受到伤害", mandate_discard_equips = "弃置装备区的一张牌",
     mandate_draw_one = "摸一张牌", mandate_unchain = "重置", mandate_obtain = "获得一张牌",
     ["@mandate_lured-phase"] = "调虎离山",
   }

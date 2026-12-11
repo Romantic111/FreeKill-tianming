@@ -63,17 +63,14 @@ infantry:addEffect(fk.CardRespondFinished, {
     end
   end,
 })
-local bow = skill("crossbowman", Skill.Compulsory, "攻击范围增加未将你纳入攻击范围、且被你克制的角色数。")
+local bow = skill("crossbowman", Skill.Compulsory, "出牌阶段，若有被你兵种克制的角色，你的攻击范围+1。")
 bow:addEffect("atkrange", {
   correct_func = function(self, player)
-    if not player:hasSkill(bow.name) then return 0 end
-    local count = 0
+    if player.phase ~= Player.Play or not player:hasSkill(bow.name) then return 0 end
     for _, other in ipairs(Fk:currentRoom().alive_players) do
-      if other ~= player and M.beats(player, other) and not other:inMyAttackRange(player, nil, nil, { self.name }) then
-        count = count + 1
-      end
+      if other ~= player and M.beats(player, other) then return 1 end
     end
-    return count
+    return 0
   end,
 })
 local sage = skill("sage", Skill.Compulsory, "对其他非智哲角色使用锦囊牌时无视距离。")
